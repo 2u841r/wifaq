@@ -1,8 +1,11 @@
 # wifaq.ps1
-# PowerShell script to find madrasha result from API.
-# Handles two cases:
-#   1. Validation returns a masked mobile prefix (e.g. 012345678XX) -> brute-force last 2 digits.
-#   2. Validation does NOT require a mobile number -> fetch the result directly.
+# PowerShell script to find a madrasha-wise result from the Wifaq API.
+#
+# Strategy (matches the website's behaviour):
+#   1. Try the result directly (no mobile). For most years the API returns
+#      the full result without any mobile verification.
+#   2. Only if that returns nothing, fall back to the masked-mobile path and
+#      brute-force the last digits.
 
 Clear-Host
 
@@ -11,19 +14,40 @@ Write-Host "   Madrasha Result Finder" -ForegroundColor Cyan
 Write-Host "=====================================" -ForegroundColor Cyan
 Write-Host ""
 
-# Prompt user for input
-$melhaq = Read-Host "Enter melhaq (e.g. g-1/1473)"
-$class  = Read-Host "Enter class (e.g. 5)"
-$years  = Read-Host "Enter year (e.g. 2025)"
+# ---- Marhala -> class number helper ----
+# class number = the marhala's position in the official site dropdown.
+$marhalas = [ordered]@{
+    1 = "তাকমীল (Takmil)"
+    2 = "ফযীলত (Fazilat)"
+    3 = "সানাবিয়া উলিয়া (Sanabiya Ulya)"
+    4 = "সানাবিয়া (Sanabiya)"
+    5 = "মুতাওয়াসসিতা (Mutawassita)"
+    6 = "ইবতিদাইয়া (Ibtidaiyyah)"
+    7 = "তাহফিজুল কুরআন (Tahfizul Quran)"
+    8 = "ইলমুত তাজবীদ ওয়াল কিরাআত (Ilmut Tajwid wal Qiraat)"
+}
 
+Write-Host "Class numbers (মারহালা):" -ForegroundColor Yellow
+foreach ($key in $marhalas.Keys) {
+    Write-Host ("  {0} = {1}" -f $key, $marhalas[$key])
+}
 Write-Host ""
-Write-Host "Checking validation..." -ForegroundColor Yellow
+
+# ---- Prompt user for input ----
+$melhaq = Read-Host "Enter melhaq (e.g. g-1/1473)"
+$class  = Read-Host "Enter class number from the list above (e.g. 6)"
+$years  = Read-Host "Enter year (e.g. 2026)"
+
+if ($marhalas.Contains([int]$class)) {
+    Write-Host ("Selected marhala: {0}" -f $marhalas[[int]$class]) -ForegroundColor Green
+}
+
 Write-Host ""
 
 # URL-encode melhaq
 $encodedMelhaq = [System.Uri]::EscapeDataString($melhaq)
 
-# ---- helper: does a result response contain real data? ----
+# ---- helper: does a result response carry real data? ----
 function Test-HasData {
     param($resp)
 
@@ -37,33 +61,45 @@ function Test-HasData {
         return -not [string]::IsNullOrWhiteSpace($resp.data)
     }
     else {
-        # object / PSCustomObject with properties = real data
-        $props = $resp.data.PSObject.Properties
-        if ($props) { return (@($props).Count -gt 0) }
         return $true
     }
 }
 
-# ---- helper: call the result API ----
+# ---- helper: call the result API (mobile optional) ----
 function Get-Result {
     param([string]$mobile)
 
-    $resultUrl = "https://api.wifaqresult.com/madrasha-result?melhaq=$encodedMelhaq&class=$class&years=$years"
-    if ($mobile) {
-        $resultUrl += "&mobile=$mobile"
-    }
+    $url = "https://api.wifaqresult.com/madrasha-result?melhaq=$encodedMelhaq&class=$class&years=$years"
+    if ($mobile) { $url += "&mobile=$mobile" }
 
     try {
-        return Invoke-RestMethod -Uri $resultUrl -Method Get -ErrorAction Stop
+        return Invoke-RestMethod -Uri $url -Method Get -ErrorAction Stop
     }
     catch {
         return $null
     }
 }
 
-# ================= Step 1: validation =================
-$validationUrl = "https://api.wifaqresult.com/madrasha-validation?melhaq=$encodedMelhaq&class=$class&years=$years"
+# ================= Step 1: try the result directly =================
+Write-Host "Fetching result..." -ForegroundColor Yellow
+Write-Host ""
 
+$direct = Get-Result -mobile $null
+
+if (Test-HasData $direct) {
+    Write-Host "=====================================" -ForegroundColor Green
+    Write-Host "  SUCCESS (no mobile number needed)" -ForegroundColor Green
+    Write-Host "=====================================" -ForegroundColor Green
+    Write-Host "This result was available directly without the last digits." -ForegroundColor Green
+    Write-Host ""
+    Read-Host "Press Enter to exit"
+    exit
+}
+
+# ================= Step 2: validation + brute-force =================
+Write-Host "Direct result not available. Checking mobile validation..." -ForegroundColor Yellow
+
+$validationUrl = "https://api.wifaqresult.com/madrasha-validation?melhaq=$encodedMelhaq&class=$class&years=$years"
 try {
     $validationResponse = Invoke-RestMethod -Uri $validationUrl -Method Get -ErrorAction Stop
 }
@@ -74,8 +110,7 @@ catch {
     exit
 }
 
-# Try to extract a masked mobile prefix from anywhere in the response.
-# Mask may be any digits followed by one or more X (e.g. 012345678XX, 01234567XXX).
+# Look for a masked prefix (digits followed by one or more X) anywhere.
 $validationText = ($validationResponse | ConvertTo-Json -Depth 10)
 
 $mobilePrefix = $null
@@ -85,31 +120,13 @@ if ($validationText -match '([0-9]{6,})(X+)') {
     $maskLength   = $matches[2].Length
 }
 
-# ================= Step 2a: no mobile required =================
 if (-not $mobilePrefix) {
-    Write-Host "No mobile number required. Fetching result directly..." -ForegroundColor Yellow
     Write-Host ""
-
-    $response = Get-Result -mobile $null
-
-    if (Test-HasData $response) {
-        Write-Host "=====================================" -ForegroundColor Green
-        Write-Host "  SUCCESS!" -ForegroundColor Green
-        Write-Host "=====================================" -ForegroundColor Green
-        $response | ConvertTo-Json -Depth 10
-    }
-    else {
-        Write-Host "No result found." -ForegroundColor Red
-        Write-Host "Validation response was:"
-        Write-Host $validationText
-    }
-
-    Write-Host ""
+    Write-Host "No result found for this melhaq / class / year." -ForegroundColor Red
     Read-Host "Press Enter to exit"
     exit
 }
 
-# ================= Step 2b: brute-force masked digits =================
 $maskMax = [math]::Pow(10, $maskLength) - 1
 Write-Host ("Mobile prefix found: {0}{1}" -f $mobilePrefix, ('X' * $maskLength)) -ForegroundColor Green
 Write-Host ("Trying all last {0} digits (0 - {1})..." -f $maskLength, $maskMax) -ForegroundColor Yellow

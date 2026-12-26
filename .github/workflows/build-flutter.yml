@@ -29,6 +29,12 @@ jobs:
           flutter create --org com.wifaq --project-name wifaq_finder --platforms=android build_app
           cp flutter_app/pubspec.yaml build_app/pubspec.yaml
           cp flutter_app/lib/main.dart build_app/lib/main.dart
+          # Release APKs built by flutter create lack INTERNET permission
+          # (it lives only in the debug manifest). Add it to the main manifest.
+          manifest=build_app/android/app/src/main/AndroidManifest.xml
+          grep -q 'android.permission.INTERNET' "$manifest" || \
+            sed -i 's#<manifest xmlns:android="http://schemas.android.com/apk/res/android">#<manifest xmlns:android="http://schemas.android.com/apk/res/android">\n    <uses-permission android:name="android.permission.INTERNET"/>#' "$manifest"
+          echo "--- AndroidManifest.xml ---"; cat "$manifest"
 
       - name: Build APK
         working-directory: build_app
