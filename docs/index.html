@@ -19,11 +19,10 @@
     background:var(--card); width:100%; max-width:440px; border-radius:18px;
     padding:32px 26px; box-shadow:0 10px 40px rgba(0,0,0,.12);
   }
-  .logo { width:64px; height:64px; border-radius:16px; background:var(--teal);
-    display:flex; align-items:center; justify-content:center; margin:0 auto 16px; }
-  .logo svg { width:38px; height:38px; }
-  h1 { font-size:1.4rem; text-align:center; margin:0 0 4px; }
-  .sub { text-align:center; color:var(--mut); margin:0 0 24px; font-size:.95rem; }
+  .head { display:flex; align-items:center; gap:14px; margin-bottom:24px; }
+  .head svg { width:44px; height:44px; flex:none; }
+  .head h1 { font-size:1.35rem; margin:0 0 2px; }
+  .sub { color:var(--mut); margin:0; font-size:.9rem; }
   a.btn {
     display:flex; align-items:center; gap:12px; text-decoration:none;
     padding:14px 16px; border-radius:12px; margin:10px 0; font-weight:600;
@@ -44,12 +43,14 @@
 </head>
 <body>
   <main class="card">
-    <div class="logo" aria-hidden="true">
-      <svg viewBox="0 0 108 108"><path fill="#fff" d="M54 18 L86 36 V64 C86 84 71 96 54 100 C37 96 22 84 22 64 V36 Z"/>
-      <path fill="#00695c" d="M42 56 l8 8 l18 -19 l5 5 l-23 24 l-13 -13 z"/></svg>
+    <div class="head">
+      <svg viewBox="0 0 108 108" aria-hidden="true"><path fill="var(--teal)" d="M54 14 L90 34 V64 C90 86 74 99 54 104 C34 99 18 86 18 64 V34 Z"/>
+      <path fill="#fff" d="M42 56 l8 8 l18 -19 l5 5 l-23 24 l-13 -13 z"/></svg>
+      <div>
+        <h1>মাদরাসা ফলাফল</h1>
+        <p class="sub">Madrasha Result Finder</p>
+      </div>
     </div>
-    <h1>মাদরাসা ফলাফল</h1>
-    <p class="sub">Madrasha Result Finder &middot; ইলহাক নম্বর দিয়ে ফলাফল</p>
 
     <a class="btn primary" href="https://github.com/2u841r/wifaq/releases/latest/download/wifaq.apk">
       <span class="ico">&#128241;</span>
