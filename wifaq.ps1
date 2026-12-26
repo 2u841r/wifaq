@@ -65,6 +65,26 @@ function Test-HasData {
     }
 }
 
+# ---- helper: show what the API actually returned (self-verifying) ----
+# The API echoes the real marhala label and year in each record, so you can
+# see whether they match what you selected, even if numbering ever changed.
+function Show-ResultInfo {
+    param($resp)
+
+    $first = $null
+    if ($resp.data -is [System.Array] -and $resp.data.Count -gt 0) {
+        $first = $resp.data[0]
+    }
+    if ($null -eq $first) { return }
+
+    $name = if ($first.madrasha_bn) { $first.madrasha_bn } else { $first.madrasha }
+    Write-Host ""
+    Write-Host ("  Madrasha : {0}" -f $name)
+    Write-Host ("  Marhala  : {0}  (you sent class {1})" -f $first.class, $class) -ForegroundColor Cyan
+    Write-Host ("  Year     : {0}" -f $first.years)
+    Write-Host ("  Students : {0}" -f $resp.data.Count)
+}
+
 # ---- helper: call the result API (mobile optional) ----
 function Get-Result {
     param([string]$mobile)
@@ -91,6 +111,7 @@ if (Test-HasData $direct) {
     Write-Host "  SUCCESS (no mobile number needed)" -ForegroundColor Green
     Write-Host "=====================================" -ForegroundColor Green
     Write-Host "This result was available directly without the last digits." -ForegroundColor Green
+    Show-ResultInfo $direct
     Write-Host ""
     Read-Host "Press Enter to exit"
     exit
@@ -151,6 +172,7 @@ for ($i = 0; $i -le $maskMax; $i++) {
         Write-Host "  Full Mobile: $mobile" -ForegroundColor Green
         Write-Host "  Correct last $maskLength digits: $suffix" -ForegroundColor Green
         Write-Host "=====================================" -ForegroundColor Green
+        Show-ResultInfo $response
         $found = $true
         break
     }

@@ -234,8 +234,12 @@ class _FinderPageState extends State<FinderPage> {
           if (name != null && '$name'.trim().isNotEmpty) {
             buf.writeln('Madrasha: $name');
           }
-          buf.writeln('Marhala: $_marhala   Year: $_year');
-          buf.writeln('Students: ${data.length}');
+          // Show the marhala/year the API actually returned (self-verifying),
+          // falling back to the selection if the field is absent.
+          final apiMarhala = first['class'] ?? _marhala;
+          final apiYear = first['years'] ?? _year;
+          buf.writeln('Marhala: $apiMarhala  (you sent $_marhala)');
+          buf.writeln('Year: $apiYear   Students: ${data.length}');
         }
         buf.writeln('\n${const JsonEncoder.withIndent('  ').convert(data)}');
         return buf.toString();
