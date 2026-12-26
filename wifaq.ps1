@@ -83,6 +83,13 @@ function Show-ResultInfo {
     Write-Host ("  Marhala  : {0}  (you sent class {1})" -f $first.class, $class) -ForegroundColor Cyan
     Write-Host ("  Year     : {0}" -f $first.years)
     Write-Host ("  Students : {0}" -f $resp.data.Count)
+
+    # The result already contains the full mobile number, so no brute-force
+    # of the last digits is needed when the direct result is available.
+    $mobiles = @($resp.data | ForEach-Object { $_.mobile } | Where-Object { $_ } | Select-Object -Unique)
+    if ($mobiles.Count -gt 0) {
+        Write-Host ("  Mobile   : {0}" -f ($mobiles -join ', ')) -ForegroundColor Green
+    }
 }
 
 # ---- helper: call the result API (mobile optional) ----

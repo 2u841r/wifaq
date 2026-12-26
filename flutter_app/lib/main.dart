@@ -240,6 +240,13 @@ class _FinderPageState extends State<FinderPage> {
           final apiYear = first['years'] ?? _year;
           buf.writeln('Marhala: $apiMarhala  (you sent $_marhala)');
           buf.writeln('Year: $apiYear   Students: ${data.length}');
+          // The result already carries the full mobile number.
+          final mobiles = <String>{
+            for (final d in data)
+              if (d is Map && d['mobile'] != null && '${d['mobile']}'.isNotEmpty)
+                '${d['mobile']}'
+          };
+          if (mobiles.isNotEmpty) buf.writeln('Mobile: ${mobiles.join(', ')}');
         }
         buf.writeln('\n${const JsonEncoder.withIndent('  ').convert(data)}');
         return buf.toString();
